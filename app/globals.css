@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+:root {
+  --bg-screen: #000000;
+  --bg-panel: #111111;
+  --bg-control: #222222;
+  --bg-control-raised: #3a3a3a;
+  --line: #222222;
+  --handle: #8a8a8a;
+  --brand: #0759f5;
+  --pill-surface: #ffffff;
+  --text-primary: #ffffff;
+  --text-muted: #8a8a8a;
+  --text-error: #ff8a80;
+  --danger: #d93025;
+}
+
+@theme inline {
+  --color-bg-screen: var(--bg-screen);
+  --color-bg-panel: var(--bg-panel);
+  --color-bg-control: var(--bg-control);
+  --color-bg-control-raised: var(--bg-control-raised);
+  --color-line: var(--line);
+  --color-handle: var(--handle);
+  --color-brand: var(--brand);
+  --color-pill-surface: var(--pill-surface);
+  --color-text-primary: var(--text-primary);
+  --color-text-muted: var(--text-muted);
+  --color-text-error: var(--text-error);
+  --color-danger: var(--danger);
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif;
+}
+
+html,
+body {
+  background-color: var(--bg-screen);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+/* Focus ring: 3px brand blue, 3px away from the button (per Figma dev notes) */
+button:focus-visible,
+textarea:focus-visible,
+input:focus-visible,
+[role="button"]:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 3px;
+}
+
+/* Subtle scrollbar for panel and chat */
+.choppy-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.choppy-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* Skeleton pulse animation respecting reduce motion */
+@keyframes choppy-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.choppy-skeleton {
+  animation: choppy-pulse 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choppy-skeleton {
+    animation: none;
+  }
+}
