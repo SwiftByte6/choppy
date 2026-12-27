@@ -54,7 +54,7 @@ export default function Composer({
         />
       </button>
 
-      <div className="flex min-h-[52px] flex-1 items-end gap-[8px] rounded-[26px] bg-[#222222] py-[4px] pl-[20px] pr-[4px]">
+      <div className="flex min-h-[52px] flex-1 select-none items-end gap-[8px] rounded-[26px] bg-[#222222] py-[4px] pl-[20px] pr-[4px]">
         <textarea
           ref={textareaRef}
           rows={1}
@@ -63,7 +63,7 @@ export default function Composer({
           onKeyDown={handleKeyDown}
           placeholder="Message Choppy"
           aria-label="Message Choppy"
-          className="choppy-scroll my-[10px] max-h-[96px] min-h-[24px] flex-1 resize-none border-0 bg-transparent text-[17px] font-semibold leading-[22px] text-white placeholder-[#8a8a8a] focus:outline-none"
+          className="choppy-scroll my-[10px] max-h-[96px] min-h-[24px] flex-1 resize-none border-0 bg-transparent text-[17px] font-semibold leading-[22px] text-white placeholder-[#8a8a8a] selection:bg-transparent focus:outline-none focus-visible:outline-none"
         />
 
         <button

@@ -17,7 +17,7 @@ export default function MicButton({
 
   return (
     <div className="relative flex h-[66px] w-[65.6%] max-w-[258px] items-center justify-center">
-      {/* Cancel button slides out from behind the pill 60ms later */}
+      {/* Cancel button slides out to the left from behind the pill 60ms later (kept neutral #222, not red) */}
       <motion.button
         type="button"
         onClick={onCancel}
@@ -28,7 +28,7 @@ export default function MicButton({
         animate={
           isListening
             ? { opacity: 1, x: 0, scale: 1, pointerEvents: "auto" }
-            : { opacity: 0, x: -34, scale: 0.7, pointerEvents: "none" }
+            : { opacity: 0, x: 34, scale: 0.7, pointerEvents: "none" }
         }
         transition={
           prefersReducedMotion
@@ -39,7 +39,7 @@ export default function MicButton({
                 ease: OVERSHOOT,
               }
         }
-        className="absolute right-0 flex h-[66px] w-[66px] cursor-pointer items-center justify-center rounded-full border-0 bg-[#222222] text-white"
+        className="absolute left-0 flex h-[66px] w-[66px] cursor-pointer items-center justify-center rounded-full border-0 bg-[#222222] text-white"
       >
         <img
           src="/assets/back-to-voice.svg"
@@ -66,7 +66,7 @@ export default function MicButton({
         initial={false}
         animate={{
           width: isListening ? "calc(100% - 76px)" : "100%",
-          x: isListening ? -38 : 0,
+          x: isListening ? 38 : 0,
           opacity: isDisabled ? 0.4 : isPreparing ? 0.85 : 1,
         }}
         whileTap={

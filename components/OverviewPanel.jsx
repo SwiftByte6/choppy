@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import {
+  AnimatePresence,
+  motion,
+  useDragControls,
+  useReducedMotion,
+} from "framer-motion";
 import UndoToast from "./UndoToast";
 
 function SkeletonRow() {
@@ -47,21 +52,51 @@ function ListRow({
   }, [isConfirming, onCancelRemove]);
 
   return (
-    <div className="flex w-full items-center gap-[12px] border-b border-[#222222] py-[10px]">
+    <div
+      className={`flex w-full items-center gap-[12px] border-b border-[#222222] py-[10px] transition-[opacity,filter] duration-200 ${
+        item.done ? "opacity-55 grayscale" : ""
+      }`}
+    >
       {type === "reminder" && (
         <button
           type="button"
           onClick={() => onMarkDone?.(item.id)}
-          aria-label={`Mark ${item.title} done`}
+          aria-pressed={Boolean(item.done)}
+          aria-label={
+            item.done ? `Mark ${item.title} not done` : `Mark ${item.title} done`
+          }
           className="relative flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0"
         >
-          <img
-            src="/assets/mark-done.svg"
-            alt=""
-            width={44}
-            height={44}
-            className={`block h-[44px] w-[44px] ${item.done ? "opacity-40" : ""}`}
-          />
+          {item.done ? (
+            <span
+              aria-hidden="true"
+              className="flex h-[24px] w-[24px] items-center justify-center rounded-full border-[2px] border-[#8a8a8a] bg-[#8a8a8a]"
+            >
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 14 14"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M2.5 7.2L5.5 10.2L11.5 3.8"
+                  stroke="#000000"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+          ) : (
+            <img
+              src="/assets/mark-done.svg"
+              alt=""
+              width={44}
+              height={44}
+              className="block h-[44px] w-[44px]"
+            />
+          )}
         </button>
       )}
 
@@ -75,7 +110,11 @@ function ListRow({
         </p>
         <p
           className={`w-full text-[14px] font-medium leading-[20px] [word-break:break-word] ${
-            item.overdue ? "text-[#ff8a80]" : "text-[#8a8a8a]"
+            item.done
+              ? "text-[#8a8a8a]"
+              : item.overdue
+                ? "text-[#ff8a80]"
+                : "text-[#8a8a8a]"
           }`}
         >
           {item.detail}
@@ -143,7 +182,9 @@ export default function OverviewPanel({
   onToastExpire,
 }) {
   const prefersReducedMotion = useReducedMotion();
+  const dragControls = useDragControls();
   const handleRef = useRef(null);
+  const wasDraggedRef = useRef(false);
 
   useEffect(() => {
     if (open && handleRef.current) {
@@ -165,37 +206,85 @@ export default function OverviewPanel({
   return (
     <AnimatePresence>
       {open && (
-        <motion.div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Reminders and money"
-          initial={prefersReducedMotion ? false : { y: "100%" }}
-          animate={{ y: 0 }}
-          exit={prefersReducedMotion ? undefined : { y: "100%" }}
-          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          drag="y"
-          dragConstraints={{ top: 0, bottom: 320 }}
-          dragElastic={{ top: 0, bottom: 0.45 }}
-          onDragEnd={(_, info) => {
-            if (info.offset.y >= 40 || info.velocity.y > 400) {
-              onClose?.();
+        <>
+          {/* Tapping anywhere outside the panel closes it */}
+          <motion.div
+            aria-hidden="true"
+            initial={prefersReducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={prefersReducedMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => {
+              if (confirmRemoveId) {
+                onCancelRemove?.();
+              } else {
+                onClose?.();
+              }
+            }}
+            className="absolute inset-0 z-25 bg-black/55"
+          />
+
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Reminders and money"
+            initial={prefersReducedMotion ? false : { y: "100%" }}
+            animate={{ y: 0 }}
+            exit={prefersReducedMotion ? undefined : { y: "100%" }}
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : {
+                    type: "spring",
+                    stiffness: 380,
+                    damping: 36,
+                    mass: 0.85,
+                  }
             }
-          }}
-          className="absolute inset-x-0 bottom-0 top-[68px] z-30 flex flex-col overflow-hidden rounded-t-[24px] bg-[#111111]"
-        >
-          {/* Close handle (44px tall) */}
+            drag="y"
+            dragControls={dragControls}
+            dragListener={false}
+            dragConstraints={{ top: 0 }}
+            dragElastic={{ top: 0.04, bottom: 0.55 }}
+            dragMomentum={false}
+            onDragStart={() => {
+              wasDraggedRef.current = true;
+            }}
+            onDragEnd={(_, info) => {
+              if (info.offset.y >= 65 || info.velocity.y > 420) {
+                onClose?.();
+              }
+              setTimeout(() => {
+                wasDraggedRef.current = false;
+              }, 120);
+            }}
+            onClick={(e) => {
+              // Dismiss confirm-remove if user clicks anywhere else inside panel
+              if (confirmRemoveId && !e.target.closest("button")) {
+                onCancelRemove?.();
+              }
+            }}
+            className="absolute inset-x-0 bottom-0 top-[68px] z-30 flex flex-col overflow-hidden overscroll-none rounded-t-[24px] bg-[#111111] will-change-transform"
+          >
+          {/* Close handle (52px tall) — drag smoothly from here without scrolling list */}
           <button
             ref={handleRef}
             type="button"
-            onClick={onClose}
+            onPointerDown={(e) => {
+              wasDraggedRef.current = false;
+              dragControls.start(e);
+            }}
+            onClick={() => {
+              if (!wasDraggedRef.current) onClose?.();
+            }}
             aria-label="Close reminders and money"
-            className="flex h-[44px] w-full shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent p-0"
+            className="flex h-[52px] w-full shrink-0 cursor-grab touch-none select-none items-center justify-center border-0 bg-transparent p-0 active:cursor-grabbing"
           >
-            <span className="block h-[5px] w-[40px] rounded-[2.5px] bg-[#8a8a8a]" />
+            <span className="block h-[5px] w-[44px] rounded-[2.5px] bg-[#8a8a8a]" />
           </button>
 
           {/* Scrollable content — leave 80px at end so Undo never covers last row */}
-          <div className="choppy-scroll flex-1 overflow-y-auto px-[24px] pb-[96px] pt-[4px]">
+          <div className="choppy-scroll flex-1 overflow-y-auto overscroll-contain touch-pan-y px-[24px] pb-[96px] pt-[4px]">
             {mode === "offline" ? (
               <div className="flex flex-col items-start gap-[4px]">
                 <h2 className="text-[20px] font-bold leading-[26px] text-white">
@@ -358,7 +447,8 @@ export default function OverviewPanel({
               </div>
             )}
           </AnimatePresence>
-        </motion.div>
+          </motion.div>
+        </>
       )}
     </AnimatePresence>
   );

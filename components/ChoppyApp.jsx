@@ -374,19 +374,25 @@ export default function ChoppyApp({ demoMode = false }) {
     <main
       className={
         demoMode
-          ? "flex min-h-dvh w-full flex-col items-center justify-center bg-[#08080a] px-4 py-6 lg:flex-row lg:items-start lg:gap-8"
-          : "flex min-h-dvh w-full items-center justify-center bg-black"
+          ? "flex h-dvh w-full flex-col items-center overflow-y-auto overscroll-none bg-[#08080a] px-4 py-6 lg:flex-row lg:items-start lg:justify-center lg:gap-8"
+          : "fixed inset-0 flex h-dvh w-full items-center justify-center overflow-hidden overscroll-none bg-black"
       }
     >
-      {/* Phone Frame (full-bleed on mobile for /, fixed 393x852 or 320x568 in /demo) */}
-      <div className={demoMode ? "flex flex-col items-center" : "flex w-full justify-center"}>
+      {/* App Frame (full-bleed responsive on /, fixed 393x852 or 320x568 in /demo) */}
+      <div
+        className={
+          demoMode
+            ? "flex shrink-0 flex-col items-center"
+            : "flex h-full w-full items-center justify-center"
+        }
+      >
         <div
-          className={`relative overflow-hidden bg-black transition-[width,height] duration-300 ${
+          className={`relative overflow-hidden overscroll-none bg-black transition-[width,height] duration-300 ${
             demoMode
               ? smallPhone
                 ? "h-[568px] w-[320px] rounded-[28px] shadow-[0_0_0_1px_#222,0_24px_80px_rgba(0,0,0,0.85)]"
                 : "h-[852px] w-[393px] rounded-[40px] shadow-[0_0_0_1px_#222,0_24px_80px_rgba(0,0,0,0.85)]"
-              : "h-dvh w-full max-w-[430px] sm:h-[852px] sm:w-[393px] sm:rounded-[40px] sm:shadow-[0_0_0_1px_#1a1a1a]"
+              : "h-dvh w-full max-w-[520px] sm:h-[min(852px,96dvh)] sm:w-[min(430px,92vw)] sm:rounded-[40px] sm:shadow-[0_0_0_1px_#1a1a1a]"
           }`}
           style={{
             paddingBottom: viewportOffset ? `${viewportOffset}px` : undefined,
@@ -562,14 +568,6 @@ export default function ChoppyApp({ demoMode = false }) {
             onToastAction={handlePanelToastAction}
             onToastExpire={() => setPanelToast(null)}
           />
-
-          {/* iPhone home bar (system indicator) */}
-          {!smallPhone && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute bottom-[8px] left-1/2 z-50 h-[5px] w-[134px] -translate-x-1/2 rounded-[2.5px] bg-white"
-            />
-          )}
         </div>
 
         {/* Toggle for Screen Explorer (only in /demo) */}
