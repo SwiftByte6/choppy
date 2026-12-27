@@ -21,20 +21,20 @@ const BASE_RIGHT = { x: 107, y: 0, w: 78, h: 75 };
 
 const MOOD_TARGETS = {
   idle: {
-    left: { x: 8, y: 18, scaleX: 68 / 76, scaleY: 54 / 75, lidY: -56, lidRotate: 0, cheekY: 60 },
-    right: { x: 0, y: 10, scaleX: 70 / 78, scaleY: 62 / 75, lidY: -56, lidRotate: 0, cheekY: 60 },
+    left: { x: 8, y: 18, scaleX: 68 / 76, scaleY: 54 / 75, lidY: -84, lidRotate: 0, cheekY: 72 },
+    right: { x: 0, y: 10, scaleX: 70 / 78, scaleY: 62 / 75, lidY: -84, lidRotate: 0, cheekY: 72 },
   },
   happy: {
-    left: { x: 0, y: 7, scaleX: 76 / 76, scaleY: 60 / 75, lidY: -56, lidRotate: 0, cheekY: 0 },
-    right: { x: 0, y: 0, scaleX: 78 / 78, scaleY: 66 / 75, lidY: -56, lidRotate: 0, cheekY: 0 },
+    left: { x: 0, y: 7, scaleX: 76 / 76, scaleY: 60 / 75, lidY: -84, lidRotate: 0, cheekY: 0 },
+    right: { x: 0, y: 0, scaleX: 78 / 78, scaleY: 66 / 75, lidY: -84, lidRotate: 0, cheekY: 0 },
   },
   listening: {
-    left: { x: 2, y: 11, scaleX: 74 / 76, scaleY: 64 / 75, lidY: -56, lidRotate: 0, cheekY: 60 },
-    right: { x: 0, y: 3, scaleX: 76 / 78, scaleY: 72 / 75, lidY: -56, lidRotate: 0, cheekY: 60 },
+    left: { x: 2, y: 11, scaleX: 74 / 76, scaleY: 64 / 75, lidY: -84, lidRotate: 0, cheekY: 72 },
+    right: { x: 0, y: 3, scaleX: 76 / 78, scaleY: 72 / 75, lidY: -84, lidRotate: 0, cheekY: 72 },
   },
   angry: {
-    left: { x: 6, y: 27, scaleX: 70 / 76, scaleY: 48 / 75, lidY: 14, lidRotate: 18.2, cheekY: 60 },
-    right: { x: 0, y: 21, scaleX: 72 / 78, scaleY: 52 / 75, lidY: 14, lidRotate: -18.2, cheekY: 60 },
+    left: { x: 6, y: 27, scaleX: 70 / 76, scaleY: 48 / 75, lidY: 14, lidRotate: 18.2, cheekY: 72 },
+    right: { x: 0, y: 21, scaleX: 72 / 78, scaleY: 52 / 75, lidY: 14, lidRotate: -18.2, cheekY: 72 },
   },
 };
 
@@ -229,6 +229,10 @@ export default function ChoppyEyes({ mood = "idle", pokeCount = 0, onPoke }) {
     ? { duration: 0 }
     : { duration: 0.3, ease: MOOD_EASE };
 
+  const maskTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : { duration: 0.24, ease: [0.22, 1, 0.36, 1] };
+
   const reactionOrigin = mood === "happy" ? "50% 100%" : "50% 50%";
 
   return (
@@ -287,16 +291,16 @@ export default function ChoppyEyes({ mood = "idle", pokeCount = 0, onPoke }) {
                 <rect width={BASE_LEFT.w} height={BASE_LEFT.h} fill="#0759F5" />
               </svg>
 
-              {/* Top slanted lid (Angry) */}
+              {/* Top slanted lid (Angry) — non-overshooting ease so corners never clip */}
               <motion.div
-                className="pointer-events-none absolute -left-[24px] -top-[42px] h-[52px] w-[124px] bg-black will-change-transform"
+                className="pointer-events-none absolute -left-[42px] -top-[42px] h-[52px] w-[160px] bg-black will-change-transform"
                 style={{ transformOrigin: "50% 100%" }}
                 initial={false}
                 animate={{
                   y: target.left.lidY,
                   rotate: target.left.lidRotate,
                 }}
-                transition={shapeTransition}
+                transition={maskTransition}
               />
 
               {/* Bottom curved cheek (Happy) */}
@@ -304,7 +308,7 @@ export default function ChoppyEyes({ mood = "idle", pokeCount = 0, onPoke }) {
                 className="pointer-events-none absolute -bottom-[42px] left-[-18px] h-[78px] w-[112px] rounded-[50%] bg-black will-change-transform"
                 initial={false}
                 animate={{ y: target.left.cheekY }}
-                transition={shapeTransition}
+                transition={maskTransition}
               />
             </motion.div>
 
@@ -338,16 +342,16 @@ export default function ChoppyEyes({ mood = "idle", pokeCount = 0, onPoke }) {
                 <rect width={BASE_RIGHT.w} height={BASE_RIGHT.h} fill="#0759F5" />
               </svg>
 
-              {/* Top slanted lid (Angry) */}
+              {/* Top slanted lid (Angry) — non-overshooting ease so corners never clip */}
               <motion.div
-                className="pointer-events-none absolute -left-[24px] -top-[42px] h-[52px] w-[126px] bg-black will-change-transform"
+                className="pointer-events-none absolute -left-[42px] -top-[42px] h-[52px] w-[162px] bg-black will-change-transform"
                 style={{ transformOrigin: "50% 100%" }}
                 initial={false}
                 animate={{
                   y: target.right.lidY,
                   rotate: target.right.lidRotate,
                 }}
-                transition={shapeTransition}
+                transition={maskTransition}
               />
 
               {/* Bottom curved cheek (Happy) */}
@@ -355,7 +359,7 @@ export default function ChoppyEyes({ mood = "idle", pokeCount = 0, onPoke }) {
                 className="pointer-events-none absolute -bottom-[44px] left-[-18px] h-[82px] w-[114px] rounded-[50%] bg-black will-change-transform"
                 initial={false}
                 animate={{ y: target.right.cheekY }}
-                transition={shapeTransition}
+                transition={maskTransition}
               />
             </motion.div>
           </motion.div>
