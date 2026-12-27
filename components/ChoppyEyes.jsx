@@ -4,78 +4,37 @@ import { useEffect, useRef, useState } from "react";
 import { motion, useAnimationControls, useReducedMotion } from "framer-motion";
 
 /**
- * Exact Figma SVG geometries for Choppy's two eyes inside a 200x90 box.
- * Rules from Figma `Eye animations`:
- * - Changing from any mood to any other takes 300ms with cubic-bezier(0.3, 1.3, 0.5, 1)
- * - Blinking & glancing only happen while resting (idle)
- * - Separate layers: glance -> reaction -> blink -> eye shape
- * - Hops grow from bottom of eyes; shake & blink grow from center
- * - With reduce motion: no movement, just switch the shape
+ * Choppy's two eyes — ONE fixed SVG for Left, ONE fixed SVG for Right.
+ * Never swaps SVGs or morphs incompatible path strings (eliminates all triangle glitches).
+ * Instead, each eye is a single #0759F5 shape clipped by two pure GPU-animated masks:
+ *   - Top slanted lid (drops in for Angry)
+ *   - Bottom curved cheek (pushes up for Happy)
+ *
+ * Exact Figma mood bounds inside the 200x90 box:
+ *   - idle:      L(23,18,68x54)  R(107,10,70x62)
+ *   - happy:     L(15, 7,76x60)  R(107, 0,78x66)
+ *   - listening: L(17,11,74x64)  R(107, 3,76x72)
+ *   - angry:     L(21,27,70x48)  R(107,21,72x52)
  */
-const EYE_SHAPES = {
+const BASE_LEFT = { x: 15, y: 0, w: 76, h: 75 };
+const BASE_RIGHT = { x: 107, y: 0, w: 78, h: 75 };
+
+const MOOD_TARGETS = {
   idle: {
-    left: {
-      x: 23,
-      y: 18,
-      w: 68,
-      h: 54,
-      d: "M0 0H68V54H0V0Z",
-    },
-    right: {
-      x: 107,
-      y: 10,
-      w: 70,
-      h: 62,
-      d: "M0 0H70V62H0V0Z",
-    },
+    left: { x: 8, y: 18, scaleX: 68 / 76, scaleY: 54 / 75, lidY: -56, lidRotate: 0, cheekY: 60 },
+    right: { x: 0, y: 10, scaleX: 70 / 78, scaleY: 62 / 75, lidY: -56, lidRotate: 0, cheekY: 60 },
   },
   happy: {
-    left: {
-      x: 15,
-      y: 7,
-      w: 76,
-      h: 60,
-      d: "M0 0H76V37.8C65.2164 33.5399 51.8141 31.2187 38 31.2187C24.1859 31.2187 10.7836 33.5399 0 37.8V0Z",
-    },
-    right: {
-      x: 107,
-      y: 0,
-      w: 78,
-      h: 66,
-      d: "M0 0H78V41.6C66.9326 36.9139 53.1776 34.3606 39 34.3606C24.8224 34.3606 11.0674 36.9139 0 41.6L0 0Z",
-    },
+    left: { x: 0, y: 7, scaleX: 76 / 76, scaleY: 60 / 75, lidY: -56, lidRotate: 0, cheekY: 0 },
+    right: { x: 0, y: 0, scaleX: 78 / 78, scaleY: 66 / 75, lidY: -56, lidRotate: 0, cheekY: 0 },
   },
   listening: {
-    left: {
-      x: 17,
-      y: 11,
-      w: 74,
-      h: 64,
-      d: "M0 0H74V64H0V0Z",
-    },
-    right: {
-      x: 107,
-      y: 3,
-      w: 76,
-      h: 72,
-      d: "M0 0H76V72H0V0Z",
-    },
+    left: { x: 2, y: 11, scaleX: 74 / 76, scaleY: 64 / 75, lidY: -56, lidRotate: 0, cheekY: 60 },
+    right: { x: 0, y: 3, scaleX: 76 / 78, scaleY: 72 / 75, lidY: -56, lidRotate: 0, cheekY: 60 },
   },
   angry: {
-    left: {
-      x: 21,
-      y: 27,
-      w: 70,
-      h: 48,
-      d: "M0 10L70 32.8V48H0V10Z",
-    },
-    right: {
-      x: 107,
-      y: 21,
-      w: 72,
-      h: 52,
-      d: "M0 34.9L72 11.5V52H0V34.9Z",
-    },
+    left: { x: 6, y: 27, scaleX: 70 / 76, scaleY: 48 / 75, lidY: 14, lidRotate: 18.2, cheekY: 60 },
+    right: { x: 0, y: 21, scaleX: 72 / 78, scaleY: 52 / 75, lidY: 14, lidRotate: -18.2, cheekY: 60 },
   },
 };
 
@@ -90,7 +49,7 @@ export default function ChoppyEyes({ mood = "idle", pokeCount = 0, onPoke }) {
   const reactionControls = useAnimationControls();
   const blinkControls = useAnimationControls();
 
-  const shape = EYE_SHAPES[mood] || EYE_SHAPES.idle;
+  const target = MOOD_TARGETS[mood] || MOOD_TARGETS.idle;
 
   // 1. Glance loop (idle only): 83ms ease-in-out, never same spot twice in a row
   useEffect(() => {
@@ -188,11 +147,9 @@ export default function ChoppyEyes({ mood = "idle", pokeCount = 0, onPoke }) {
 
     const runReaction = async () => {
       reactionControls.stop();
-      // Always start from rest
       reactionControls.set({ x: 0, y: 0, scaleX: 1, scaleY: 1 });
 
       if (mood === "happy") {
-        // Two hops: 180ms up & stretch, 140ms land & squash 90%, 350ms spring back
         for (let i = 0; i < 2; i++) {
           if (cancelled) return;
           await reactionControls.start({
@@ -217,7 +174,6 @@ export default function ChoppyEyes({ mood = "idle", pokeCount = 0, onPoke }) {
           });
         }
       } else if (mood === "listening") {
-        // Perk up 8px & 4% bigger (160ms), settle (450ms), breathe 6% every 1.2s
         await reactionControls.start({
           y: -8,
           scaleX: 1.04,
@@ -242,7 +198,6 @@ export default function ChoppyEyes({ mood = "idle", pokeCount = 0, onPoke }) {
           },
         });
       } else if (mood === "angry") {
-        // Puff up 8% (100ms) + shake (9, 9, 7, 7, 3px over 420ms), spring back (400ms)
         await reactionControls.start({
           scaleX: 1.08,
           scaleY: 1.08,
@@ -281,72 +236,128 @@ export default function ChoppyEyes({ mood = "idle", pokeCount = 0, onPoke }) {
       type="button"
       onClick={onPoke}
       aria-label="Poke Choppy"
-      className="relative flex h-[90px] w-[200px] cursor-pointer items-center justify-center rounded-[20px] border-0 bg-transparent p-0 focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#0759f5]"
+      className="relative flex h-[90px] w-[200px] cursor-pointer select-none items-center justify-center rounded-[20px] border-0 bg-transparent p-0 focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-[#0759f5]"
     >
-      {/* Layer 1: Glance (idle horizontal shift, GPU transform only) */}
+      {/* Layer 1: Glance */}
       <motion.div
         aria-hidden="true"
         className="relative h-[90px] w-[200px] will-change-transform"
         animate={{ x: prefersReducedMotion ? 0 : glanceX }}
         transition={{ duration: 0.083, ease: "easeInOut" }}
       >
-        {/* Layer 2: Reaction (hop / perk + breathe / puff + shake, GPU transform only) */}
+        {/* Layer 2: Reaction */}
         <motion.div
           className="relative h-[90px] w-[200px] will-change-transform"
           animate={reactionControls}
           style={{ transformOrigin: reactionOrigin }}
         >
-          {/* Layer 3: Blink (idle vertical squash, GPU transform only) */}
+          {/* Layer 3: Blink */}
           <motion.div
             className="relative h-[90px] w-[200px] will-change-transform"
             animate={blinkControls}
             style={{ transformOrigin: "50% 50%" }}
           >
-            {/* Layer 4: Eye shape (Left SVG) */}
-            <motion.svg
-              className="absolute block will-change-transform"
-              width={shape.left.w}
-              height={shape.left.h}
-              viewBox={`0 0 ${shape.left.w} ${shape.left.h}`}
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
+            {/* LEFT EYE — single reusable SVG, pure GPU transform */}
+            <motion.div
+              className="absolute overflow-hidden will-change-transform"
+              style={{
+                left: BASE_LEFT.x,
+                top: BASE_LEFT.y,
+                width: BASE_LEFT.w,
+                height: BASE_LEFT.h,
+                transformOrigin: "0% 0%",
+              }}
               initial={false}
               animate={{
-                x: shape.left.x,
-                y: shape.left.y,
+                x: target.left.x,
+                y: target.left.y,
+                scaleX: target.left.scaleX,
+                scaleY: target.left.scaleY,
               }}
               transition={shapeTransition}
             >
-              <motion.path
-                fill="#0759F5"
-                initial={false}
-                animate={{ d: shape.left.d }}
-                transition={shapeTransition}
-              />
-            </motion.svg>
+              <svg
+                width={BASE_LEFT.w}
+                height={BASE_LEFT.h}
+                viewBox={`0 0 ${BASE_LEFT.w} ${BASE_LEFT.h}`}
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className="block h-full w-full"
+              >
+                <rect width={BASE_LEFT.w} height={BASE_LEFT.h} fill="#0759F5" />
+              </svg>
 
-            {/* Layer 4: Eye shape (Right SVG) */}
-            <motion.svg
-              className="absolute block will-change-transform"
-              width={shape.right.w}
-              height={shape.right.h}
-              viewBox={`0 0 ${shape.right.w} ${shape.right.h}`}
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
+              {/* Top slanted lid (Angry) */}
+              <motion.div
+                className="pointer-events-none absolute -left-[24px] -top-[42px] h-[52px] w-[124px] bg-black will-change-transform"
+                style={{ transformOrigin: "50% 100%" }}
+                initial={false}
+                animate={{
+                  y: target.left.lidY,
+                  rotate: target.left.lidRotate,
+                }}
+                transition={shapeTransition}
+              />
+
+              {/* Bottom curved cheek (Happy) */}
+              <motion.div
+                className="pointer-events-none absolute -bottom-[42px] left-[-18px] h-[78px] w-[112px] rounded-[50%] bg-black will-change-transform"
+                initial={false}
+                animate={{ y: target.left.cheekY }}
+                transition={shapeTransition}
+              />
+            </motion.div>
+
+            {/* RIGHT EYE — single reusable SVG, pure GPU transform */}
+            <motion.div
+              className="absolute overflow-hidden will-change-transform"
+              style={{
+                left: BASE_RIGHT.x,
+                top: BASE_RIGHT.y,
+                width: BASE_RIGHT.w,
+                height: BASE_RIGHT.h,
+                transformOrigin: "0% 0%",
+              }}
               initial={false}
               animate={{
-                x: shape.right.x,
-                y: shape.right.y,
+                x: target.right.x,
+                y: target.right.y,
+                scaleX: target.right.scaleX,
+                scaleY: target.right.scaleY,
               }}
               transition={shapeTransition}
             >
-              <motion.path
-                fill="#0759F5"
+              <svg
+                width={BASE_RIGHT.w}
+                height={BASE_RIGHT.h}
+                viewBox={`0 0 ${BASE_RIGHT.w} ${BASE_RIGHT.h}`}
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                className="block h-full w-full"
+              >
+                <rect width={BASE_RIGHT.w} height={BASE_RIGHT.h} fill="#0759F5" />
+              </svg>
+
+              {/* Top slanted lid (Angry) */}
+              <motion.div
+                className="pointer-events-none absolute -left-[24px] -top-[42px] h-[52px] w-[126px] bg-black will-change-transform"
+                style={{ transformOrigin: "50% 100%" }}
                 initial={false}
-                animate={{ d: shape.right.d }}
+                animate={{
+                  y: target.right.lidY,
+                  rotate: target.right.lidRotate,
+                }}
                 transition={shapeTransition}
               />
-            </motion.svg>
+
+              {/* Bottom curved cheek (Happy) */}
+              <motion.div
+                className="pointer-events-none absolute -bottom-[44px] left-[-18px] h-[82px] w-[114px] rounded-[50%] bg-black will-change-transform"
+                initial={false}
+                animate={{ y: target.right.cheekY }}
+                transition={shapeTransition}
+              />
+            </motion.div>
           </motion.div>
         </motion.div>
       </motion.div>
