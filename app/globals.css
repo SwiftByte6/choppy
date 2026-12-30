@@ -92,3 +92,16 @@ textarea:focus-visible {
     animation: none;
   }
 }
+
+/* User-toggled reduced motion preference */
+[data-reduced-motion="true"] .choppy-skeleton {
+  animation: none;
+}
+
+[data-reduced-motion="true"] *,
+[data-reduced-motion="true"] *::before,
+[data-reduced-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}

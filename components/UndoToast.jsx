@@ -6,11 +6,13 @@ import { motion, useReducedMotion } from "framer-motion";
 export default function UndoToast({
   text,
   buttonLabel = "Undo",
+  reducedMotion = false,
   onAction,
   onExpire,
   durationMs = 6000,
 }) {
-  const prefersReducedMotion = useReducedMotion();
+  const osReducedMotion = useReducedMotion();
+  const prefersReducedMotion = osReducedMotion || reducedMotion;
   const pausedRef = useRef(false);
   const remainingRef = useRef(durationMs);
   const lastTickRef = useRef(Date.now());
@@ -59,7 +61,7 @@ export default function UndoToast({
             pausedRef.current = false;
             lastTickRef.current = Date.now();
           }}
-          className="flex h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[22px] border-0 bg-[#3a3a3a] px-[16px] text-[15px] font-semibold leading-[20px] text-white"
+          className="flex h-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[22px] border-0 bg-[#3a3a3a] px-[16px] text-[15px] font-semibold leading-[20px] text-white transition-transform active:scale-[0.94]"
         >
           {buttonLabel}
         </button>

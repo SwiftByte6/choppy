@@ -64,12 +64,12 @@ function ListRow({
           aria-label={
             item.done ? `Mark ${item.title} not done` : `Mark ${item.title} done`
           }
-          className="relative flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0"
+          className="relative flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 transition-transform active:scale-[0.9]"
         >
           {item.done ? (
             <span
               aria-hidden="true"
-              className="flex h-[24px] w-[24px] items-center justify-center rounded-full border-[2px] border-[#8a8a8a] bg-[#8a8a8a]"
+              className="flex h-[24px] w-[24px] scale-100 items-center justify-center rounded-full border-[2px] border-[#8a8a8a] bg-[#8a8a8a] transition-transform duration-200"
             >
               <svg
                 width="14"
@@ -117,11 +117,15 @@ function ListRow({
           }`}
         >
           {item.detail}
+          {item.pending ? " · Syncing…" : ""}
         </p>
       </div>
 
       {!isConfirming && type === "money" && (
-        <p className="shrink-0 text-[17px] font-semibold leading-[22px] text-white">
+        <p
+          key={item.value}
+          className="shrink-0 text-[17px] font-semibold tabular-nums leading-[22px] text-white transition-opacity duration-200"
+        >
           {item.value}
         </p>
       )}
@@ -136,7 +140,7 @@ function ListRow({
           onBlur={() => {
             pauseTimerRef.current = false;
           }}
-          className="flex h-[44px] shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-[22px] border-0 bg-[#d93025] px-[14px] text-[15px] font-semibold leading-[20px] text-white"
+          className="flex h-[44px] shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-[22px] border-0 bg-[#d93025] px-[14px] text-[15px] font-semibold leading-[20px] text-white transition-transform active:scale-[0.94]"
         >
           {confirmText}
         </button>
@@ -145,7 +149,7 @@ function ListRow({
           type="button"
           onClick={() => onStartRemove?.(item.id)}
           aria-label={`Remove ${item.title}`}
-          className="flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0"
+          className="flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent p-0 transition-transform active:scale-[0.9]"
         >
           <img
             src="/assets/remove-icon.svg"
@@ -175,9 +179,12 @@ export default function OverviewPanel({
   notificationsState = "on", // on | prompt | blocked
   glowEnabled = true,
   onToggleGlow,
+  prefs = { soundEnabled: true, hapticsEnabled: true, reducedMotion: false },
+  onTogglePref,
   toast = null,
   onOpen,
   onClose,
+  onSnapFeedback,
   onRetry,
   onMarkDone,
   onStartRemove,
@@ -187,7 +194,8 @@ export default function OverviewPanel({
   onToastAction,
   onToastExpire,
 }) {
-  const prefersReducedMotion = useReducedMotion();
+  const osReducedMotion = useReducedMotion();
+  const prefersReducedMotion = osReducedMotion || Boolean(prefs?.reducedMotion);
   const sheetRef = useRef(null);
   const backdropRef = useRef(null);
   const captionRef = useRef(null);
@@ -292,6 +300,9 @@ export default function OverviewPanel({
       }
 
       if (notify) {
+        if (prevSnap !== nextSnap) {
+          onSnapFeedback?.(nextSnap, prevSnap);
+        }
         if (prevSnap === "collapsed" && nextSnap !== "collapsed") {
           onOpen?.();
         } else if (prevSnap !== "collapsed" && nextSnap === "collapsed") {
@@ -299,7 +310,7 @@ export default function OverviewPanel({
         }
       }
     },
-    [applyVisualState, getSnapY, onOpen, onClose]
+    [applyVisualState, getSnapY, onOpen, onClose, onSnapFeedback]
   );
 
   // Measure sheet height on mount and resize (supports 100dvh, rotation, demo frame switching)
@@ -710,33 +721,119 @@ export default function OverviewPanel({
                 )}
               </section>
 
-              {/* Speaking glow toggle */}
-              <section className="flex items-center justify-between gap-[12px] border-t border-[#222222] pt-[20px]">
-                <div className="flex flex-col gap-[2px]">
-                  <h2 className="text-[17px] font-semibold leading-[22px] text-white">
-                    Speaking glow
-                  </h2>
-                  <p className="text-[14px] font-medium leading-[20px] text-[#8a8a8a]">
-                    {glowEnabled ? "On while listening" : "Off"}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={glowEnabled}
-                  aria-label="Toggle speaking glow"
-                  onClick={onToggleGlow}
-                  className={`relative flex h-[32px] w-[52px] shrink-0 cursor-pointer items-center rounded-full border-0 p-[3px] transition-colors ${
-                    glowEnabled ? "bg-[#0759f5]" : "bg-[#3a3a3a]"
-                  }`}
-                >
-                  <span
-                    className={`block h-[26px] w-[26px] rounded-full bg-white transition-transform ${
-                      glowEnabled ? "translate-x-[20px]" : "translate-x-0"
-                    }`}
-                  />
-                </button>
-              </section>
+                {/* Speaking glow toggle */}
+                <section className="flex flex-col gap-[20px] border-t border-[#222222] pt-[20px]">
+                  <div className="flex items-center justify-between gap-[12px]">
+                    <div className="flex flex-col gap-[2px]">
+                      <h2 className="text-[17px] font-semibold leading-[22px] text-white">
+                        Speaking glow
+                      </h2>
+                      <p className="text-[14px] font-medium leading-[20px] text-[#8a8a8a]">
+                        {glowEnabled ? "On while listening" : "Off"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={glowEnabled}
+                      aria-label="Toggle speaking glow"
+                      onClick={onToggleGlow}
+                      className={`relative flex h-[32px] w-[52px] shrink-0 cursor-pointer items-center rounded-full border-0 p-[3px] transition-[background-color,transform] active:scale-[0.94] ${
+                        glowEnabled ? "bg-[#0759f5]" : "bg-[#3a3a3a]"
+                      }`}
+                    >
+                      <span
+                        className={`block h-[26px] w-[26px] rounded-full bg-white transition-transform ${
+                          glowEnabled ? "translate-x-[20px]" : "translate-x-0"
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {/* Sound effects toggle */}
+                  <div className="flex items-center justify-between gap-[12px]">
+                    <div className="flex flex-col gap-[2px]">
+                      <h2 className="text-[17px] font-semibold leading-[22px] text-white">
+                        Sound effects
+                      </h2>
+                      <p className="text-[14px] font-medium leading-[20px] text-[#8a8a8a]">
+                        {prefs.soundEnabled ? "On" : "Off"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={prefs.soundEnabled}
+                      aria-label="Toggle sound effects"
+                      onClick={() => onTogglePref?.("soundEnabled")}
+                      className={`relative flex h-[32px] w-[52px] shrink-0 cursor-pointer items-center rounded-full border-0 p-[3px] transition-[background-color,transform] active:scale-[0.94] ${
+                        prefs.soundEnabled ? "bg-[#0759f5]" : "bg-[#3a3a3a]"
+                      }`}
+                    >
+                      <span
+                        className={`block h-[26px] w-[26px] rounded-full bg-white transition-transform ${
+                          prefs.soundEnabled ? "translate-x-[20px]" : "translate-x-0"
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {/* Haptic feedback toggle */}
+                  <div className="flex items-center justify-between gap-[12px]">
+                    <div className="flex flex-col gap-[2px]">
+                      <h2 className="text-[17px] font-semibold leading-[22px] text-white">
+                        Haptic feedback
+                      </h2>
+                      <p className="text-[14px] font-medium leading-[20px] text-[#8a8a8a]">
+                        {prefs.hapticsEnabled ? "On" : "Off"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={prefs.hapticsEnabled}
+                      aria-label="Toggle haptic feedback"
+                      onClick={() => onTogglePref?.("hapticsEnabled")}
+                      className={`relative flex h-[32px] w-[52px] shrink-0 cursor-pointer items-center rounded-full border-0 p-[3px] transition-[background-color,transform] active:scale-[0.94] ${
+                        prefs.hapticsEnabled ? "bg-[#0759f5]" : "bg-[#3a3a3a]"
+                      }`}
+                    >
+                      <span
+                        className={`block h-[26px] w-[26px] rounded-full bg-white transition-transform ${
+                          prefs.hapticsEnabled ? "translate-x-[20px]" : "translate-x-0"
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {/* Reduced motion toggle */}
+                  <div className="flex items-center justify-between gap-[12px]">
+                    <div className="flex flex-col gap-[2px]">
+                      <h2 className="text-[17px] font-semibold leading-[22px] text-white">
+                        Reduced motion
+                      </h2>
+                      <p className="text-[14px] font-medium leading-[20px] text-[#8a8a8a]">
+                        {prefs.reducedMotion ? "On" : "Off"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={prefs.reducedMotion}
+                      aria-label="Toggle reduced motion"
+                      onClick={() => onTogglePref?.("reducedMotion")}
+                      className={`relative flex h-[32px] w-[52px] shrink-0 cursor-pointer items-center rounded-full border-0 p-[3px] transition-[background-color,transform] active:scale-[0.94] ${
+                        prefs.reducedMotion ? "bg-[#0759f5]" : "bg-[#3a3a3a]"
+                      }`}
+                    >
+                      <span
+                        className={`block h-[26px] w-[26px] rounded-full bg-white transition-transform ${
+                          prefs.reducedMotion ? "translate-x-[20px]" : "translate-x-0"
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </section>
             </div>
           )}
         </div>
@@ -748,6 +845,7 @@ export default function OverviewPanel({
               <UndoToast
                 text={toast.text}
                 buttonLabel={toast.button}
+                reducedMotion={prefersReducedMotion}
                 onAction={onToastAction}
                 onExpire={onToastExpire}
               />

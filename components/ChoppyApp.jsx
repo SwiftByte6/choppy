@@ -10,6 +10,13 @@ import UndoToast from "./UndoToast";
 import OverviewPanel from "./OverviewPanel";
 import SpeakingGlow from "./SpeakingGlow";
 import {
+  DEFAULT_PREFS,
+  loadPrefs,
+  playSound,
+  savePrefs,
+  triggerHaptic,
+} from "@/lib/feedback";
+import {
   ALL_SCREENS,
   DEFAULT_MONEY,
   DEFAULT_REMINDERS,
@@ -59,10 +66,14 @@ function generateReply(input) {
 }
 
 export default function ChoppyApp({ demoMode = false }) {
-  const prefersReducedMotion = useReducedMotion();
+  const osReducedMotion = useReducedMotion();
   const moodTimerRef = useRef(null);
   const flowTimerRef = useRef(null);
+  const syncTimerRef = useRef(null);
   const removedBackupRef = useRef(null);
+  const chatUndoBackupRef = useRef(null);
+  const lastCommandRef = useRef({ text: "", at: 0 });
+  const isProcessingRef = useRef(false);
 
   const [activeScreenId, setActiveScreenId] = useState(1);
   const [showExplorer, setShowExplorer] = useState(demoMode);
@@ -90,6 +101,39 @@ export default function ChoppyApp({ demoMode = false }) {
   const [notificationsState, setNotificationsState] = useState("on");
   const [panelToast, setPanelToast] = useState(null);
   const [glowEnabled, setGlowEnabled] = useState(true);
+  const [prefs, setPrefs] = useState(DEFAULT_PREFS);
+
+  const prefsRef = useRef(prefs);
+  useEffect(() => {
+    prefsRef.current = prefs;
+  }, [prefs]);
+
+  useEffect(() => {
+    const stored = loadPrefs();
+    setPrefs(stored);
+  }, []);
+
+  const prefersReducedMotion = osReducedMotion || prefs.reducedMotion;
+
+  const fireFeedback = useCallback((hapticKind, soundKind) => {
+    const p = prefsRef.current;
+    if (hapticKind) triggerHaptic(hapticKind, p.hapticsEnabled);
+    if (soundKind) playSound(soundKind, p.soundEnabled);
+  }, []);
+
+  const handleTogglePref = useCallback(
+    (key) => {
+      setPrefs((prev) => {
+        const next = { ...prev, [key]: !prev[key] };
+        savePrefs(next);
+        prefsRef.current = next;
+        triggerHaptic("toggle", next.hapticsEnabled);
+        playSound("toggle", next.soundEnabled);
+        return next;
+      });
+    },
+    []
+  );
 
   // Keep mobile keyboard offset via visualViewport (per Figma dev notes)
   const [viewportOffset, setViewportOffset] = useState(0);
@@ -111,6 +155,8 @@ export default function ChoppyApp({ demoMode = false }) {
   const clearTimers = () => {
     if (moodTimerRef.current) clearTimeout(moodTimerRef.current);
     if (flowTimerRef.current) clearTimeout(flowTimerRef.current);
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    isProcessingRef.current = false;
   };
 
   useEffect(() => {
@@ -187,7 +233,25 @@ export default function ChoppyApp({ demoMode = false }) {
   const submitMessage = useCallback(
     (rawText) => {
       const text = rawText.trim();
-      if (!text) return;
+      if (!text) {
+        fireFeedback("error", "error");
+        setHintMode("status");
+        setHintText("Say or type something first");
+        return;
+      }
+
+      // Prevent duplicate execution of the exact same command within 1.5s
+      const normalized = text.toLowerCase();
+      const now = Date.now();
+      if (
+        isProcessingRef.current ||
+        (lastCommandRef.current.text === normalized &&
+          now - lastCommandRef.current.at < 1500)
+      ) {
+        return;
+      }
+      lastCommandRef.current = { text: normalized, at: now };
+      isProcessingRef.current = true;
 
       setShowExamples(false);
       setTyping(false);
@@ -196,8 +260,8 @@ export default function ChoppyApp({ demoMode = false }) {
       setChatToast(null);
       setMicState("idle");
 
-      const userId = `u-${Date.now()}`;
-      const pendingId = `c-pending-${Date.now()}`;
+      const userId = `u-${now}`;
+      const pendingId = `c-pending-${now}`;
 
       setMessages((prev) => [
         ...prev,
@@ -207,12 +271,62 @@ export default function ChoppyApp({ demoMode = false }) {
       setHintMode("status");
       setHintText("Thinking…");
 
+      // Handle offline / network failure gracefully
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        flowTimerRef.current = setTimeout(() => {
+          isProcessingRef.current = false;
+          fireFeedback("error", "error");
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === pendingId
+                ? {
+                    id: `c-err-${Date.now()}`,
+                    from: "error",
+                    text: "You’re offline. Check your connection and try again.",
+                  }
+                : m
+            )
+          );
+          setHintMode("default");
+          setHintText("");
+        }, 350);
+        return;
+      }
+
       flowTimerRef.current = setTimeout(() => {
+        isProcessingRef.current = false;
         const reply = generateReply(text);
+
+        // Prevent accidental duplicate reminders
+        if (reply.addReminder) {
+          const newTitleNorm = reply.addReminder.title.trim().toLowerCase();
+          const alreadyExists = reminders.some(
+            (r) => !r.done && r.title.trim().toLowerCase() === newTitleNorm
+          );
+          if (alreadyExists) {
+            fireFeedback("error", "error");
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === pendingId
+                  ? {
+                      id: `c-${Date.now()}`,
+                      from: "choppy",
+                      text: `You already have “${reply.addReminder.title}”.`,
+                    }
+                  : m
+              )
+            );
+            setHintMode("default");
+            setHintText("");
+            return;
+          }
+        }
+
+        const replyMsgId = `c-${Date.now()}`;
         setMessages((prev) =>
           prev.map((m) =>
             m.id === pendingId
-              ? { id: `c-${Date.now()}`, from: "choppy", text: reply.text }
+              ? { id: replyMsgId, from: "choppy", text: reply.text }
               : m
           )
         );
@@ -221,26 +335,76 @@ export default function ChoppyApp({ demoMode = false }) {
 
         if (reply.outcome === "saved") {
           setTemporaryMood("happy", 2000);
-          setChatToast({ text: "Saved", button: "Undo" });
+          fireFeedback("saved", "saved");
+
           if (reply.addReminder) {
-            setReminders((prev) => [reply.addReminder, ...prev]);
+            const created = { ...reply.addReminder, pending: true };
+            setReminders((prev) => [created, ...prev]);
+            chatUndoBackupRef.current = { type: "reminder", id: created.id };
+            setChatToast({
+              text: `Saved “${created.title}”`,
+              button: "Undo",
+            });
+            syncTimerRef.current = setTimeout(() => {
+              setReminders((prev) =>
+                prev.map((r) =>
+                  r.id === created.id ? { ...r, pending: false } : r
+                )
+              );
+            }, 900);
+          } else if (reply.addMoney) {
+            const created = { ...reply.addMoney, pending: true };
+            setMoney((prev) => [created, ...prev]);
+            chatUndoBackupRef.current = { type: "money", id: created.id };
+            setChatToast({
+              text: `Saved ${created.title} · ${created.value}`,
+              button: "Undo",
+            });
+            syncTimerRef.current = setTimeout(() => {
+              setMoney((prev) =>
+                prev.map((m) =>
+                  m.id === created.id ? { ...m, pending: false } : m
+                )
+              );
+            }, 900);
           }
-          if (reply.addMoney) {
-            setMoney((prev) => [reply.addMoney, ...prev]);
-          }
+        } else {
+          fireFeedback("success", "success");
         }
       }, 900);
     },
-    [setTemporaryMood]
+    [setTemporaryMood, fireFeedback, reminders]
   );
+
+  const handleChatToastUndo = useCallback(() => {
+    const backup = chatUndoBackupRef.current;
+    if (backup) {
+      if (backup.type === "reminder") {
+        setReminders((prev) => prev.filter((r) => r.id !== backup.id));
+      } else if (backup.type === "money") {
+        setMoney((prev) => prev.filter((m) => m.id !== backup.id));
+      }
+      chatUndoBackupRef.current = null;
+      fireFeedback("delete", "delete");
+      setHintMode("status");
+      setHintText("Undone");
+      setTimeout(() => {
+        setHintMode((m) => (m === "status" ? "default" : m));
+        setHintText((t) => (t === "Undone" ? "" : t));
+      }, 1500);
+    }
+    setChatToast(null);
+  }, [fireFeedback]);
 
   const handlePoke = () => {
     setPokeCount((c) => c + 1);
     setTemporaryMood("angry", 2000);
+    fireFeedback("angry", "angry");
   };
 
   const handleMicTap = () => {
     if (micState === "disabled") {
+      fireFeedback("toggle", "toggle");
       setMicState("idle");
       setHintMode("default");
       setHintText("");
@@ -248,6 +412,7 @@ export default function ChoppyApp({ demoMode = false }) {
     }
 
     if (micState === "idle") {
+      fireFeedback("mic", "mic");
       setMicState("preparing");
       setHintMode("status");
       setHintText("Getting ready…");
@@ -261,6 +426,7 @@ export default function ChoppyApp({ demoMode = false }) {
     }
 
     if (micState === "listening") {
+      fireFeedback("toggle", "toggle");
       setMicState("idle");
       setMood("idle");
       setShowExamples(false);
@@ -281,6 +447,7 @@ export default function ChoppyApp({ demoMode = false }) {
 
   const handleMicCancel = () => {
     clearTimers();
+    fireFeedback("toggle", "toggle");
     setMicState("idle");
     setMood("idle");
     setHintMode("default");
@@ -310,6 +477,9 @@ export default function ChoppyApp({ demoMode = false }) {
   };
 
   const handleMarkDone = (id) => {
+    const target = reminders.find((r) => r.id === id);
+    const markingDone = target ? !target.done : true;
+    fireFeedback(markingDone ? "complete" : "toggle", markingDone ? "complete" : "toggle");
     setReminders((prev) =>
       prev.map((item) => (item.id === id ? { ...item, done: !item.done } : item))
     );
@@ -317,6 +487,7 @@ export default function ChoppyApp({ demoMode = false }) {
 
   const handleConfirmRemove = (id, type) => {
     setConfirmRemoveId(null);
+    fireFeedback("delete", "delete");
     if (type === "reminder") {
       const idx = reminders.findIndex((r) => r.id === id);
       if (idx === -1) return;
@@ -367,6 +538,7 @@ export default function ChoppyApp({ demoMode = false }) {
 
   return (
     <main
+      data-reduced-motion={prefs.reducedMotion ? "true" : undefined}
       className={
         demoMode
           ? "flex h-dvh w-full flex-col items-center overflow-y-auto overscroll-none bg-[#08080a] px-4 py-6 lg:flex-row lg:items-start lg:justify-center lg:gap-8"
@@ -443,7 +615,8 @@ export default function ChoppyApp({ demoMode = false }) {
                 <UndoToast
                   text={chatToast.text}
                   buttonLabel={chatToast.button}
-                  onAction={() => setChatToast(null)}
+                  reducedMotion={prefersReducedMotion}
+                  onAction={handleChatToastUndo}
                   onExpire={() => setChatToast(null)}
                 />
               </div>
@@ -488,6 +661,7 @@ export default function ChoppyApp({ demoMode = false }) {
               >
                 <MicButton
                   state={micState}
+                  reducedMotion={prefersReducedMotion}
                   onTap={handleMicTap}
                   onCancel={handleMicCancel}
                 />
@@ -542,10 +716,24 @@ export default function ChoppyApp({ demoMode = false }) {
             confirmRemoveId={confirmRemoveId}
             notificationsState={notificationsState}
             glowEnabled={glowEnabled}
-            onToggleGlow={() => setGlowEnabled((v) => !v)}
+            onToggleGlow={() => {
+              fireFeedback("toggle", "toggle");
+              setGlowEnabled((v) => !v);
+            }}
+            prefs={prefs}
+            onTogglePref={handleTogglePref}
             toast={panelToast}
             onOpen={handleOpenPanel}
             onClose={handleClosePanel}
+            onSnapFeedback={(nextSnap, prevSnap) => {
+              if (nextSnap === "expanded" && prevSnap === "collapsed") {
+                fireFeedback("snap", "sheetOpen");
+              } else if (nextSnap === "collapsed" && prevSnap !== "collapsed") {
+                fireFeedback("snap", "sheetClose");
+              } else {
+                fireFeedback("snap", null);
+              }
+            }}
             onRetry={() => {
               setPanelMode("default");
               setReminders(DEFAULT_REMINDERS);

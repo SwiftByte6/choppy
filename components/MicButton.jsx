@@ -7,10 +7,12 @@ const OVERSHOOT = [0.3, 1.3, 0.5, 1];
 
 export default function MicButton({
   state = "idle", // "idle" | "preparing" | "listening" | "disabled"
+  reducedMotion = false,
   onTap,
   onCancel,
 }) {
-  const prefersReducedMotion = useReducedMotion();
+  const osReducedMotion = useReducedMotion();
+  const prefersReducedMotion = osReducedMotion || reducedMotion;
   const isListening = state === "listening";
   const isPreparing = state === "preparing";
   const isDisabled = state === "disabled";
@@ -39,7 +41,7 @@ export default function MicButton({
                 ease: OVERSHOOT,
               }
         }
-        className="absolute left-0 flex h-[66px] w-[66px] cursor-pointer items-center justify-center rounded-full border-0 bg-[#222222] text-white"
+        className="absolute left-0 flex h-[66px] w-[66px] cursor-pointer items-center justify-center rounded-full border-0 bg-[#222222] text-white transition-transform active:scale-[0.94]"
       >
         <img
           src="/assets/back-to-voice.svg"

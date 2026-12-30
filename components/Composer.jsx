@@ -43,7 +43,7 @@ export default function Composer({
         type="button"
         onClick={onClose}
         aria-label="Back to voice"
-        className="mb-[4px] flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[22px] border-0 bg-[#222222]"
+        className="mb-[4px] flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[22px] border-0 bg-[#222222] transition-transform active:scale-[0.94]"
       >
         <img
           src="/assets/back-to-voice.svg"
@@ -71,7 +71,7 @@ export default function Composer({
           onClick={() => canSend && onSend()}
           disabled={!canSend}
           aria-label="Send message"
-          className="flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[22px] border-0 bg-[#0759f5] transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-[22px] border-0 bg-[#0759f5] transition-[opacity,transform] active:scale-[0.93] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <img
             src="/assets/send-icon.svg"
