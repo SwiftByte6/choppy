@@ -68,7 +68,8 @@ export default function PanelOpener({ onOpen, openerRef }) {
         transform: pullY ? `translateY(${pullY}px)` : undefined,
         transition: startYRef.current == null ? "transform 220ms cubic-bezier(0.22, 1, 0.36, 1)" : "none",
       }}
-      className="relative flex h-[64px] w-full cursor-grab touch-none select-none flex-col items-center bg-transparent pt-[8px] will-change-transform active:cursor-grabbing focus-visible:outline-[3px] focus-visible:outline-offset-[-3px] focus-visible:outline-[#0759f5]"
+      data-sheet-handle=""
+      className="relative flex h-[64px] w-full cursor-grab touch-none select-none flex-col items-center bg-transparent pt-[8px] outline-none will-change-transform active:cursor-grabbing focus:outline-none focus-visible:outline-none"
     >
       <span
         aria-hidden="true"

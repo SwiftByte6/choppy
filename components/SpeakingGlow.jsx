@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
  * Gemini-style luminous blue/cyan/white aurora glow along the bottom edge
  * when Choppy is listening/speaking. Uses only GPU transform & opacity.
  */
-export default function SpeakingGlow({ active = false }) {
+export default function SpeakingGlow({ active = false, contained = false }) {
   const prefersReducedMotion = useReducedMotion();
 
   return (
@@ -18,7 +18,9 @@ export default function SpeakingGlow({ active = false }) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.35, ease: "easeOut" }}
-          className="pointer-events-none absolute inset-0 z-10 overflow-hidden"
+          className={`pointer-events-none inset-0 z-10 overflow-hidden ${
+            contained ? "absolute" : "fixed"
+          }`}
         >
           {/* Wide soft outer blue halo fading upward into black */}
           <motion.div

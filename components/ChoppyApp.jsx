@@ -7,7 +7,6 @@ import ChatStream from "./ChatStream";
 import MicButton from "./MicButton";
 import Composer from "./Composer";
 import UndoToast from "./UndoToast";
-import PanelOpener from "./PanelOpener";
 import OverviewPanel from "./OverviewPanel";
 import SpeakingGlow from "./SpeakingGlow";
 import {
@@ -61,7 +60,6 @@ function generateReply(input) {
 
 export default function ChoppyApp({ demoMode = false }) {
   const prefersReducedMotion = useReducedMotion();
-  const openerRef = useRef(null);
   const moodTimerRef = useRef(null);
   const flowTimerRef = useRef(null);
   const removedBackupRef = useRef(null);
@@ -309,9 +307,6 @@ export default function ChoppyApp({ demoMode = false }) {
   const handleClosePanel = () => {
     setPanelOpen(false);
     setConfirmRemoveId(null);
-    setTimeout(() => {
-      openerRef.current?.focus();
-    }, 50);
   };
 
   const handleMarkDone = (id) => {
@@ -375,7 +370,7 @@ export default function ChoppyApp({ demoMode = false }) {
       className={
         demoMode
           ? "flex h-dvh w-full flex-col items-center overflow-y-auto overscroll-none bg-[#08080a] px-4 py-6 lg:flex-row lg:items-start lg:justify-center lg:gap-8"
-          : "fixed inset-0 flex h-dvh w-full items-center justify-center overflow-hidden overscroll-none bg-black"
+          : "fixed inset-0 flex h-full w-full items-center justify-center overflow-hidden overscroll-none bg-black"
       }
     >
       {/* App Frame (full-bleed responsive on /, fixed 393x852 or 320x568 in /demo) */}
@@ -392,14 +387,17 @@ export default function ChoppyApp({ demoMode = false }) {
               ? smallPhone
                 ? "h-[568px] w-[320px] rounded-[28px] shadow-[0_0_0_1px_#222,0_24px_80px_rgba(0,0,0,0.85)]"
                 : "h-[852px] w-[393px] rounded-[40px] shadow-[0_0_0_1px_#222,0_24px_80px_rgba(0,0,0,0.85)]"
-              : "h-dvh w-full max-w-[520px] sm:h-[min(852px,96dvh)] sm:w-[min(430px,92vw)] sm:rounded-[40px] sm:shadow-[0_0_0_1px_#1a1a1a]"
+              : "h-full w-full"
           }`}
           style={{
             paddingBottom: viewportOffset ? `${viewportOffset}px` : undefined,
           }}
         >
           {/* Ambient bottom glow while listening (toggleable) */}
-          <SpeakingGlow active={glowEnabled && micState === "listening"} />
+          <SpeakingGlow
+            active={glowEnabled && micState === "listening"}
+            contained={demoMode}
+          />
 
           {/* Eyes — fixed box 200x90 so nothing else shifts */}
           <motion.div
@@ -417,18 +415,16 @@ export default function ChoppyApp({ demoMode = false }) {
             <ChoppyEyes mood={mood} pokeCount={pokeCount} onPoke={handlePoke} />
           </motion.div>
 
-          {/* Main Chat Area */}
+          {/* Main Chat Area — bounded below Choppy's eyes so it never overlaps */}
           <div
-            className={`absolute inset-x-0 z-10 flex flex-col justify-end transition-[bottom] duration-300 ${
+            className={`absolute inset-x-0 z-10 flex flex-col justify-end overflow-hidden transition-[top,bottom] duration-300 ${
               smallPhone
-                ? "bottom-[190px]"
+                ? "bottom-[190px] top-[174px]"
                 : typing
                   ? showMockKeyboard
-                    ? "bottom-[376px]"
-                    : "bottom-[96px]"
-                  : chatToast
-                    ? "bottom-[312px]"
-                    : "bottom-[243px]"
+                    ? "bottom-[376px] top-[212px]"
+                    : "bottom-[96px] top-[212px]"
+                  : "bottom-[243px] top-[289px]"
             }`}
           >
             <ChatStream
@@ -532,20 +528,14 @@ export default function ChoppyApp({ demoMode = false }) {
                 </div>
               )}
 
-              {/* Panel Opener */}
-              <div
-                className={`absolute inset-x-0 z-20 ${
-                  smallPhone ? "bottom-[12px]" : "bottom-[38px]"
-                }`}
-              >
-                <PanelOpener onOpen={handleOpenPanel} openerRef={openerRef} />
-              </div>
             </>
           )}
 
-          {/* Slide-up Panel */}
+          {/* Slide-up Panel (always mounted with 3 snap states: collapsed / half / expanded) */}
           <OverviewPanel
             open={panelOpen}
+            hidden={typing}
+            compact={smallPhone}
             mode={panelMode}
             reminders={reminders}
             money={money}
@@ -554,6 +544,7 @@ export default function ChoppyApp({ demoMode = false }) {
             glowEnabled={glowEnabled}
             onToggleGlow={() => setGlowEnabled((v) => !v)}
             toast={panelToast}
+            onOpen={handleOpenPanel}
             onClose={handleClosePanel}
             onRetry={() => {
               setPanelMode("default");

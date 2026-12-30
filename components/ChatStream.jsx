@@ -42,7 +42,7 @@ export default function ChatStream({
   };
 
   return (
-    <div className="relative w-full overflow-hidden">
+    <div className="relative flex max-h-full w-full flex-col justify-end overflow-hidden">
       <div
         ref={scrollRef}
         role="log"
@@ -54,8 +54,8 @@ export default function ChatStream({
           maskImage:
             "linear-gradient(to bottom, transparent 0px, black 40px, black 100%)",
         }}
-        className={`choppy-scroll flex w-full flex-col justify-end overflow-y-auto pt-[32px] ${
-          compact ? "max-h-[140px] px-[16px]" : "max-h-[270px] px-[44.5px]"
+        className={`choppy-scroll flex max-h-full w-full flex-col justify-end overflow-y-auto pt-[32px] ${
+          compact ? "px-[16px]" : "px-[24px] sm:px-[44.5px]"
         }`}
       >
         <div className="flex w-full flex-col gap-[10px]">

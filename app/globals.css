@@ -46,11 +46,16 @@ body {
 }
 
 /* Focus ring: 3px brand blue, 3px away from the button (per Figma dev notes) */
-button:focus-visible,
+button:not([data-sheet-handle]):focus-visible,
 input:focus-visible,
-[role="button"]:focus-visible {
+[role="button"]:not([data-sheet-handle]):focus-visible {
   outline: 3px solid var(--brand);
   outline-offset: 3px;
+}
+
+[data-sheet-handle]:focus,
+[data-sheet-handle]:focus-visible {
+  outline: none;
 }
 
 textarea:focus,

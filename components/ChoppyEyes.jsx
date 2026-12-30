@@ -288,7 +288,13 @@ export default function ChoppyEyes({ mood = "idle", pokeCount = 0, onPoke }) {
                 xmlns="http://www.w3.org/2000/svg"
                 className="block h-full w-full"
               >
-                <rect width={BASE_LEFT.w} height={BASE_LEFT.h} fill="#0759F5" />
+                <rect
+                  x={1}
+                  y={1}
+                  width={BASE_LEFT.w - 2}
+                  height={BASE_LEFT.h - 2}
+                  fill="#0759F5"
+                />
               </svg>
 
               {/* Top slanted lid (Angry) — non-overshooting ease so corners never clip */}
@@ -303,13 +309,16 @@ export default function ChoppyEyes({ mood = "idle", pokeCount = 0, onPoke }) {
                 transition={maskTransition}
               />
 
-              {/* Bottom curved cheek (Happy) */}
+              {/* Bottom curved cheek (Happy) — solid black skirt prevents any blue border bleed */}
               <motion.div
-                className="pointer-events-none absolute -bottom-[42px] left-[-18px] h-[78px] w-[112px] rounded-[50%] bg-black will-change-transform"
+                className="pointer-events-none absolute -bottom-[44px] left-[-18px] h-[80px] w-[112px] will-change-transform"
                 initial={false}
                 animate={{ y: target.left.cheekY }}
                 transition={maskTransition}
-              />
+              >
+                <div className="absolute inset-x-0 top-0 h-[78px] rounded-[50%] bg-black" />
+                <div className="absolute inset-x-[-4px] bottom-[-4px] top-[39px] bg-black" />
+              </motion.div>
             </motion.div>
 
             {/* RIGHT EYE — single reusable SVG, pure GPU transform */}
@@ -339,7 +348,13 @@ export default function ChoppyEyes({ mood = "idle", pokeCount = 0, onPoke }) {
                 xmlns="http://www.w3.org/2000/svg"
                 className="block h-full w-full"
               >
-                <rect width={BASE_RIGHT.w} height={BASE_RIGHT.h} fill="#0759F5" />
+                <rect
+                  x={1}
+                  y={1}
+                  width={BASE_RIGHT.w - 2}
+                  height={BASE_RIGHT.h - 2}
+                  fill="#0759F5"
+                />
               </svg>
 
               {/* Top slanted lid (Angry) — non-overshooting ease so corners never clip */}
@@ -354,13 +369,16 @@ export default function ChoppyEyes({ mood = "idle", pokeCount = 0, onPoke }) {
                 transition={maskTransition}
               />
 
-              {/* Bottom curved cheek (Happy) */}
+              {/* Bottom curved cheek (Happy) — solid black skirt prevents any blue border bleed */}
               <motion.div
-                className="pointer-events-none absolute -bottom-[44px] left-[-18px] h-[82px] w-[114px] rounded-[50%] bg-black will-change-transform"
+                className="pointer-events-none absolute -bottom-[46px] left-[-18px] h-[84px] w-[114px] will-change-transform"
                 initial={false}
                 animate={{ y: target.right.cheekY }}
                 transition={maskTransition}
-              />
+              >
+                <div className="absolute inset-x-0 top-0 h-[82px] rounded-[50%] bg-black" />
+                <div className="absolute inset-x-[-4px] bottom-[-4px] top-[41px] bg-black" />
+              </motion.div>
             </motion.div>
           </motion.div>
         </motion.div>
